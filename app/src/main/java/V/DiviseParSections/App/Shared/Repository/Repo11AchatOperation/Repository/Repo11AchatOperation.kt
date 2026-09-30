@@ -59,7 +59,7 @@ class Repo11AchatOperation(
 
         val filteredVents = allCandidateVents.filter { vent ->
             val parentBonVent = bonVents.find { it.keyID == vent.parent_M8BonVent_KeyId }
-            parentBonVent?.its_working_for_wholesaler != true
+            parentBonVent?.its_working_for_wholesaler != true && !vent.premier_Check_Donne
         }
 
         return filteredVents

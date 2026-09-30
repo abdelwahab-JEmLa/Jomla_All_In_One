@@ -91,7 +91,7 @@ fun Item_Client(
         val clientBonVentIds = clientBonVents.map { it.keyID }.toSet()
 
         val clientVentOperations = allVentOperations.filter {
-            it.parent_M8BonVent_KeyId in clientBonVentIds
+            it.parent_M8BonVent_KeyId in clientBonVentIds && !it.premier_Check_Donne
         }
 
         val allProduitsMap = viewModel.aCentralFacade.repositorysMainGetter.repo1Produit.datasValue.associateBy { it.keyID }
