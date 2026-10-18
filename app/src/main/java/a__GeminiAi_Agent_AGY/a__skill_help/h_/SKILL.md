@@ -114,6 +114,7 @@ Les compétences spécialisées sont organisées par sous-dossiers thématiques 
 | [t_branche_a_tahfid](file:///C:/Users/Abou%20Mohamed/.gemini/antigravity-cli/skills/Todo_Skills/t_branche_a_tahfid) | `t_branche_a_tahfid`, `tb_tahfid`, `t_bt_`, `tb_` | Crée une branche et rapport de TODOs pour Tahfid |
 | [search_last_todo_historique_git](file:///C:/Users/Abou%20Mohamed/.gemini/antigravity-cli/skills/Todo_Skills/search_last_todo_historique_git) | `search_last_todo` | Historique et traçabilité des modifications TODO dans Git |
 | [To_Externale_Ai](file:///C:/Users/Abou%20Mohamed/.gemini/antigravity-cli/skills/Todo_Skills/To_Externale_Ai) | `cc_`, `cc_se`, `con_cop`, `copy_context` | Export du contexte TODO vers un chat IA externe |
+| [clean_todos_et_fleches](file:///C:/Users/Abou%20Mohamed/.gemini/antigravity-cli/skills/Todo_Skills/clean_todos_et_fleches) | `ct_`, `clean_todos`, `efface_todos`, `del_todos`, `clean_fleches` | Supprime tous les commentaires TODO et les flèches `//<--` du projet |
 
 ---
 

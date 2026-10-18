@@ -69,7 +69,6 @@ fun But7_Cree_Images_Bons(
     val activeVents = on_vent_couleurs
         .filter { it.etateDelivery != M10OperationVentCouleur.EtateDelivery.NonTrouve && it.quantity > 0 }
 
-    // Fix (ex TODO 1): les ventes créées depuis le dépôt (voir
     // A_Compact_Presentoire_App_Produits_FragID4) portent un
     // parentM13TarificationKeyID placeholder ("Prix_Progressive_Editable Non
     // Saved") qui ne correspond à aucun M13TarificationInfos persisté. Sans

@@ -53,7 +53,6 @@ fun EntreParEcriture_Tariff(
         .active_Datas
         .listM10OperationVentCouleur_FilteredBy_activeM8BonVent_state,
 ) {           //<--
-    // Fix (ex TODO 2.C, relatif au TODO 1): tariff_achat_prix n'était pas
     // transmis jusqu'ici, donc le bénéfice par rapport au prix d'achat ne
     // pouvait pas s'afficher sur cette carte de saisie manuelle, contrairement
     // aux autres cartes de tarif (TariffItemSelector). Voir beneficeAchat plus bas.

@@ -129,7 +129,6 @@ class PdfTableBuilder_Mai(
 
             val produit = produitRepo.find { it.keyID == produitId }
             val qty = ops.sumOf { it.quantity }
-            // Fix (ex TODO 1 dans But7_Cree_Images_Bons): parentM13TarificationKeyID
             // ne pointe pas toujours vers un M13TarificationInfos persisté — les
             // ventes créées depuis le dépôt portent un keyID placeholder
             // ("Prix_Progressive_Editable Non Saved"). Le repli précédent ne

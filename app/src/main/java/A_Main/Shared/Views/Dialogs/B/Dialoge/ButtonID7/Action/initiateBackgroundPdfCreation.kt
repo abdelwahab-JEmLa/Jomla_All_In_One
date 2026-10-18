@@ -120,7 +120,6 @@ suspend fun initiateBackgroundPdfCreation_ProMai(
 
                 // Always persist the updated bon so isPdfUpToDate can turn green,
                 // regardless of whether the caller also wants the path via onPdfSaved.
-                // Fix (ex TODO 1, cf. But7_Cree_Images_Bons): repli sur le prix
                 // porté directement par la vente si aucun M13TarificationInfos
                 // persisté ne correspond au keyID (cas des ventes de dépôt).
                 val activeTotal = relative_List_M13Vent.sumOf { vent ->

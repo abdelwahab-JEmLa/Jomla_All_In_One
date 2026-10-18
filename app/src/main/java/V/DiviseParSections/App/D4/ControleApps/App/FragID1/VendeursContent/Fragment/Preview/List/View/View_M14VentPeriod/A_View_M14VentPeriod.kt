@@ -109,11 +109,27 @@ fun View_M14VentPeriod(
             "acheter_produits_depot" -> relative_M14VentPeriode.copy(acheter_produitsAuDepot = newValue)
             "ancien_produits" -> relative_M14VentPeriode.copy(valeur_Produits_depuit_Ancien_Vent_Period = newValue)
             "pre_fraits" -> relative_M14VentPeriode.copy(pre_fraits_voiture_essance_marche_et_paprasse = newValue)
-            "saved_depot" -> relative_M14VentPeriode.copy(saved_produits_au_depot = newValue)
-            "saved_clients_credit" -> relative_M14VentPeriode.copy(saved_totale_credits_clients = newValue)
-            "saved_fournisseurs_credit" -> relative_M14VentPeriode.copy(saved_sums_fournisseurs_Short_Term = newValue)
-            "saved_cache_au_coffre" -> relative_M14VentPeriode.copy(saved_cache_au_coffre = newValue)
-            "saved_confirmed_commant_va_arrive" -> relative_M14VentPeriode.copy(saved_confirmed_commant_va_arrive = newValue)
+            "saved_depot" -> {
+                val newBal = newValue + relative_M14VentPeriode.saved_totale_credits_clients + relative_M14VentPeriode.saved_cache_au_coffre + relative_M14VentPeriode.saved_confirmed_commant_va_arrive - Math.abs(relative_M14VentPeriode.saved_sums_fournisseurs_Short_Term)
+                relative_M14VentPeriode.copy(saved_produits_au_depot = newValue, save_balence_par_chiffre = newBal)
+            }
+            "saved_clients_credit" -> {
+                val newBal = relative_M14VentPeriode.saved_produits_au_depot + newValue + relative_M14VentPeriode.saved_cache_au_coffre + relative_M14VentPeriode.saved_confirmed_commant_va_arrive - Math.abs(relative_M14VentPeriode.saved_sums_fournisseurs_Short_Term)
+                relative_M14VentPeriode.copy(saved_totale_credits_clients = newValue, save_balence_par_chiffre = newBal)
+            }
+            "saved_fournisseurs_credit" -> {
+                val fourVal = Math.abs(newValue)
+                val newBal = relative_M14VentPeriode.saved_produits_au_depot + relative_M14VentPeriode.saved_totale_credits_clients + relative_M14VentPeriode.saved_cache_au_coffre + relative_M14VentPeriode.saved_confirmed_commant_va_arrive - fourVal
+                relative_M14VentPeriode.copy(saved_sums_fournisseurs_Short_Term = fourVal, save_balence_par_chiffre = newBal)
+            }
+            "saved_cache_au_coffre" -> {
+                val newBal = relative_M14VentPeriode.saved_produits_au_depot + relative_M14VentPeriode.saved_totale_credits_clients + newValue + relative_M14VentPeriode.saved_confirmed_commant_va_arrive - Math.abs(relative_M14VentPeriode.saved_sums_fournisseurs_Short_Term)
+                relative_M14VentPeriode.copy(saved_cache_au_coffre = newValue, save_balence_par_chiffre = newBal)
+            }
+            "saved_confirmed_commant_va_arrive" -> {
+                val newBal = relative_M14VentPeriode.saved_produits_au_depot + relative_M14VentPeriode.saved_totale_credits_clients + relative_M14VentPeriode.saved_cache_au_coffre + newValue - Math.abs(relative_M14VentPeriode.saved_sums_fournisseurs_Short_Term)
+                relative_M14VentPeriode.copy(saved_confirmed_commant_va_arrive = newValue, save_balence_par_chiffre = newBal)
+            }
             "saved_balance_par_chiffre" -> relative_M14VentPeriode.copy(save_balence_par_chiffre = newValue)
             else -> relative_M14VentPeriode
         }
@@ -209,7 +225,9 @@ fun View_M14VentPeriod(
         )
     }
 
-    val dynamicBalance = totalDepotStockValue + totalClientsCredit - totalFournisseursCredit + totalCommandesConfirmeesVaArrive
+    // Actifs positifs dynamiques : Dépôt + Crédit Clients + Commandes confirmées à venir
+    val totalActifsDyn = totalDepotStockValue + totalClientsCredit + totalCommandesConfirmeesVaArrive
+    val dynamicBalance = totalActifsDyn - Math.abs(totalFournisseursCredit)
 
 
     if (showDeleteDialog) {
@@ -291,7 +309,8 @@ fun View_M14VentPeriod(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-
+                //<--
+                //TODO(1):
             IconButton(
                 onClick = { showDeleteDialog = true }
             ) {
@@ -354,7 +373,7 @@ fun View_M14VentPeriod(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "Résumé Dépôt Et Credite Et Balence Entre Eux",
+                    text = "السلعة و راس المال برا",
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -404,7 +423,7 @@ fun View_M14VentPeriod(
                     }
                 }
 
-                // Depot row
+                // 1. Dépôt (inventaire par prix achat)
                 ResumeRow(
                     label = "Dépôt (prods par p achat):",
                     dynamic = totalDepotStockValue,
@@ -412,12 +431,7 @@ fun View_M14VentPeriod(
                     savedValue = relative_M14VentPeriode.saved_produits_au_depot
                 )
 
-                Divider(modifier = Modifier.padding(vertical = 4.dp))
-
-                // Clients credit row — total dynamique = M2Client.calculateTotalCredit
-                // avec forFournisseurs = false, qui ne compte déjà que les clients
-                // "court terme" (!ces_credits_son_a_long_term), donc les mêmes
-                // clients que ceux marqués via Set_Client_Court_Terme.
+                // 2. Crédit clients
                 ResumeRow(
                     label = "Crédit clients:",
                     dynamic = totalClientsCredit,
@@ -425,17 +439,8 @@ fun View_M14VentPeriod(
                     savedValue = relative_M14VentPeriode.saved_totale_credits_clients,
                     dynamicColor = Color(0xFFE64A19)
                 )
-                // Fournisseurs credit row — même logique que ci-dessus, avec
-                // forFournisseurs = true, donc les fournisseurs "court terme"
-                // marqués via Set_Fournisseur_Court_Terme.
-                ResumeRow(
-                    label = "Crédit fournisseurs:",
-                    dynamic = totalFournisseursCredit,
-                    savedKey = "saved_fournisseurs_credit",
-                    savedValue = relative_M14VentPeriode.saved_sums_fournisseurs_Short_Term,
-                    dynamicColor = Color(0xFF1565C0)
-                )
-                // Cache au coffre row
+
+                // 3. Cash au coffre
                 ResumeRow(
                     label = "Cash au coffre:",
                     dynamic = 0.0,
@@ -443,8 +448,8 @@ fun View_M14VentPeriod(
                     savedValue = relative_M14VentPeriode.saved_cache_au_coffre,
                     dynamicColor = MaterialTheme.colorScheme.secondary
                 )
-                // Commandes confirmées dont le montant va arriver — voir le
-                // calcul de totalCommandesConfirmeesVaArrive ci-dessus.
+
+                // 4. Commandes confirmées à venir
                 ResumeRow(
                     label = "Commandes confirmées à venir:",
                     dynamic = totalCommandesConfirmeesVaArrive,
@@ -453,16 +458,64 @@ fun View_M14VentPeriod(
                     dynamicColor = Color(0xFF00897B)
                 )
 
+                // Sous-total des actifs positifs (Dépôt + Crédit Clients + Cash + Commandes)
+                val totalActifsSaved = relative_M14VentPeriode.saved_produits_au_depot +
+                        relative_M14VentPeriode.saved_totale_credits_clients +
+                        relative_M14VentPeriode.saved_cache_au_coffre +
+                        relative_M14VentPeriode.saved_confirmed_commant_va_arrive
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "∑ Actifs positifs:",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1.6f)
+                    )
+                    Text(
+                        text = "%.0f".format(totalActifsDyn),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = "💾 %.0f".format(totalActifsSaved),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
                 Divider(modifier = Modifier.padding(vertical = 4.dp))
 
-                // Dynamic balance row + save_balence_par_chiffre
+                // Crédit fournisseurs (séparé par divider)
+                val absDynFournisseurs = Math.abs(totalFournisseursCredit)
+                val absSavedFournisseurs = Math.abs(relative_M14VentPeriode.saved_sums_fournisseurs_Short_Term)
+                ResumeRow(
+                    label = "Crédit fournisseurs (-):",
+                    dynamic = absDynFournisseurs,
+                    savedKey = "saved_fournisseurs_credit",
+                    savedValue = absSavedFournisseurs,
+                    dynamicColor = Color(0xFF1565C0)
+                )
+
+                Divider(modifier = Modifier.padding(vertical = 4.dp))
+
+                // Balance finale = Actifs positifs - Crédit fournisseurs
+                val calculatedSavedBalance = totalActifsSaved - absSavedFournisseurs
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "⚖ Balance dyn:",
+                        text = "⚖ Balance (Actifs - Fourn):",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1.6f)
@@ -478,18 +531,19 @@ fun View_M14VentPeriod(
                         OutlinedTextField(
                             value = editingValue,
                             onValueChange = { editingValue = it },
-                            label = { Text("%.0f".format(relative_M14VentPeriode.save_balence_par_chiffre)) },
+                            label = { Text("%.0f".format(calculatedSavedBalance)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = { saveEditedValue() }),
                             modifier = Modifier.weight(1f).focusRequester(focusRequester)
                         )
                     } else {
                         Text(
-                            text = "💾 %.0f".format(relative_M14VentPeriode.save_balence_par_chiffre),
+                            text = "💾 %.0f".format(calculatedSavedBalance),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.outline,
+                            fontWeight = FontWeight.Bold,
+                            color = if (calculatedSavedBalance >= 0) Color(0xFF388E3C) else Color(0xFFD32F2F),
                             modifier = Modifier.weight(1f).clickable {
-                                startEditing("saved_balance_par_chiffre", relative_M14VentPeriode.save_balence_par_chiffre)
+                                startEditing("saved_balance_par_chiffre", calculatedSavedBalance)
                             }
                         )
                     }
