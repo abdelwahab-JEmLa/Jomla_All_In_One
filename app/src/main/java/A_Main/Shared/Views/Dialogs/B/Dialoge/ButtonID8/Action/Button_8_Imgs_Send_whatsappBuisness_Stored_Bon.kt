@@ -276,18 +276,16 @@ fun Button_8_Imgs_Send_whatsappBuisness_Stored_Bon_App4(
                 if (hasZeroPriceProducts) {
                     showZeroPriceWarning = true; return@FloatingActionButton
                 }
-                val phone = client?.getActiveWorkerPhoneNumber()?.trim() ?: ""
-                if (phone.isEmpty()) showPhoneDialog = true
-                else {
-                    isSending = true; scope.launch {
-                        sendImgsViaWhatsAppBusiness(
-                            context,
-                            phone,
-                            jpgUris,
-                            client?.getActiveWorkerName() ?: "",
-                            bonMessage,
-                        ) { isSending = false }
-                    }
+                val rawPhone = client?.getActiveWorkerPhoneNumber()?.trim() ?: ""
+                val phone = if (rawPhone.isNotEmpty()) rawPhone else "553885037"
+                isSending = true; scope.launch {
+                    sendImgsViaWhatsAppBusiness(
+                        context,
+                        phone,
+                        jpgUris,
+                        client?.getActiveWorkerName() ?: "Client",
+                        bonMessage,
+                    ) { isSending = false }
                 }
             },
             containerColor = btnColor

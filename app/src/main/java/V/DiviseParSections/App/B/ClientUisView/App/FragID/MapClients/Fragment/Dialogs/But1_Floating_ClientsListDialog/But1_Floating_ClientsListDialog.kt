@@ -3,6 +3,7 @@ package V.DiviseParSections.App.B.ClientUisView.App.FragID.MapClients.Fragment.D
 import Application4.App.Main.A.Navigation.Component.FragmentNavigationHandler_NewProto
 import Application4.App.Main.A.Navigation.Component.Screen_NewProtoPattern
 import EntreApps.Shared.Models.Home.ActiveCentralValues
+import EntreApps.Shared.Models.Relative_Vents.Models.M10OperationVentCouleur
 import EntreApps.Shared.Models.Relative_Vents.Models.M13TarificationInfos
 import EntreApps.Shared.Models.Relative_Vents.Models.M2Client
 import EntreApps.Shared.Models.Relative_Vents.Models.M8BonVent
@@ -231,6 +232,42 @@ fun But1_Floating_ClientsListDialog(
         )
     }
 
+    var showCommandesConfirmeesDialog by remember { mutableStateOf(false) }
+
+    // Détail par client des commandes confirmées : nom + montant + tariff choisi,
+    // trié du plus gros montant au plus petit — pour le dialogue au clic.
+    val commandesConfirmeesBreakdownByClient = remember(allClients, repo8Bons, repo10Vents, list_M13TarificationInfos) {
+        val tariffsByKeyID = list_M13TarificationInfos.associateBy { it.keyID }
+        allClients.mapNotNull { client ->
+            val clientBons = repo8Bons.filter { it.parent_M2Client_KeyID == client.keyID }
+            val lastBon = clientBons.maxByOrNull { it.creationTimestamps } ?: return@mapNotNull null
+            if (lastBon.etateActuellementEst != M8BonVent.EtateActuellementEst.A_COMMANDE_CONFIRME) return@mapNotNull null
+            val lastCommandeBon = clientBons
+                .filter {
+                    it.etateActuellementEst == M8BonVent.EtateActuellementEst.ON_MODE_COMMEND_ACTUELLEMENT &&
+                            it.creationTimestamps <= lastBon.creationTimestamps
+                }
+                .maxByOrNull { it.creationTimestamps } ?: return@mapNotNull null
+            val ventsPourBon = repo10Vents.filter {
+                it.parent_M8BonVent_KeyId == lastCommandeBon.keyID &&
+                        it.etateDelivery == M10OperationVentCouleur.EtateDelivery.Trouve
+            }
+            val montant = ventsPourBon.sumOf { vent ->
+                val prix = tariffsByKeyID[vent.parentM13TarificationKeyID]?.prixCurrency ?: 0.0
+                vent.quantity * prix
+            }
+            if (montant <= 0.0) return@mapNotNull null
+            val tariffLabel = ventsPourBon
+                .firstOrNull()
+                ?.let {
+                    val t = tariffsByKeyID[it.parentM13TarificationKeyID]?.typeChoisi
+                    t?.nomArabe?.ifBlank { t.name }
+                }
+                ?: ""
+            Triple(client, montant, tariffLabel)
+        }.sortedByDescending { it.second }
+    }
+
     // its_limited_a900 == false signifie que ce mode est "global" (ne dépend
     // pas de la position sur la carte) — voir VisibleClientsNow.
     val isGlobalModeFilter = !currentFilterMode.its_limited_a900
@@ -342,6 +379,7 @@ fun But1_Floating_ClientsListDialog(
                         if (totalCommandesConfirmees > 0.0) {
                             Text(
                                 text = "Total commandes confirmées : ${"%.2f".format(totalCommandesConfirmees)} DA",
+                                modifier = Modifier.clickable { showCommandesConfirmeesDialog = true },
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary,
@@ -904,6 +942,53 @@ fun But1_Floating_ClientsListDialog(
             dismissButton = {
                 TextButton(onClick = { showLivrerConfirmedDialog = false }) {
                     Text("Annuler")
+                }
+            },
+        )
+    }
+
+    if (showCommandesConfirmeesDialog) {
+        AlertDialog(
+            onDismissRequest = { showCommandesConfirmeesDialog = false },
+            title = { Text("Commandes confirmées") },
+            text = {
+                if (commandesConfirmeesBreakdownByClient.isEmpty()) {
+                    Text("Aucun client avec commande confirmée.")
+                } else {
+                    androidx.compose.foundation.lazy.LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(commandesConfirmeesBreakdownByClient) { entry ->
+                            val client = entry.first
+                            val montant = entry.second
+                            val tariffLabel = entry.third
+                            Column {
+                                Text(
+                                    text = client.nom,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                if (tariffLabel.isNotBlank()) {
+                                    Text(
+                                        text = "Tariff : $tariffLabel",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color.Gray,
+                                    )
+                                }
+                                Text(
+                                    text = "Total : ${"%.2f".format(montant)} DA",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showCommandesConfirmeesDialog = false }) {
+                    Text("Fermer")
                 }
             },
         )

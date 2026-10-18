@@ -7,13 +7,22 @@ import V.DiviseParSections.App.D4.ControleApps.App.FragID1.VendeursContent.Fragm
 import V.DiviseParSections.App.SectionID12.GrossistAchat.App.FragID1.CommandeProduits.Fragment.View.A.Main.Components.Ui.Dialog_Filter_Client.Dialog_Filter_Client
 import V.DiviseParSections.App.Shared.Repository.A.Base.ACentralFacade
 import V.DiviseParSections.App.Shared.Repository.A.Base.FocusedValues.Base.Get.Download.FocusedValuesGetter
+import A_Main.Shared.Views.Dialogs.B.Dialoge.ButtonID8.Action.sendImgsViaWhatsAppBusiness
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -21,10 +30,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 
 open class ViewModel_M14VentPeriod(val aCentralFacade: ACentralFacade) : ViewModel()
@@ -39,6 +54,9 @@ fun ScreenM14VentPeriod(
     relative_M9AppCompt: M09AppCompt? =
         aCentralFacade.focusedActiveValuesFacade.focusedValuesGetter.currentActive_M9AppCompt,
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
     // State for dialog and selected period
     var showPeriodCreditsDialog by remember { mutableStateOf(false) }
 
@@ -65,8 +83,8 @@ fun ScreenM14VentPeriod(
                 Column {
                     Text(
                         text = "Périodes de Vente de ${relative_M9AppCompt?.get_DebugInfos()}",
-                        style = MaterialTheme.typography.bodySmall  ,
-                        modifier = Modifier.clickable{
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.clickable {
                             relative_M9AppCompt?.let { currentM9AppCompt ->
                                 val generatedDefaultM14 = M14VentPeriode(
                                     parent_M9AppCompt_KeyID = currentM9AppCompt.keyID,
@@ -89,6 +107,65 @@ fun ScreenM14VentPeriod(
                         }
                     )
                 }
+            }
+        }
+
+        FloatingActionButton(
+            onClick = {
+                val validPeriods = sortedList_M14VentPeriod.filter { it.balance_est_bien_calcule }
+                if (validPeriods.isEmpty()) {
+                    Toast.makeText(
+                        context,
+                        "Aucune période validée avec balance_est_bien_calcule",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return@FloatingActionButton
+                }
+                scope.launch(Dispatchers.IO) {
+                    val uri = generateBalanceSchemaImage(
+                        context = context,
+                        list_M14VentPeriode = sortedList_M14VentPeriod,
+                        relative_M9AppCompt = relative_M9AppCompt
+                    )
+                    withContext(Dispatchers.Main) {
+                        if (uri != null) {
+                            sendImgsViaWhatsAppBusiness(
+                                context = context,
+                                phoneNumber = "553885037",
+                                imageUris = listOf(uri),
+                                clientName = relative_M9AppCompt?.nom ?: "Vendeur",
+                                message = "📊 Relevé des balances des périodes de vente",
+                                onResult = {}
+                            )
+                        } else {
+                            Toast.makeText(
+                                context,
+                                "Erreur lors de la génération du schéma",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                }
+            },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp),
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Share,
+                    contentDescription = "Schéma WhatsApp"
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Schéma WA",
+                    style = MaterialTheme.typography.labelLarge
+                )
             }
         }
 

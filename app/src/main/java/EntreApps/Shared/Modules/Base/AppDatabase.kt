@@ -116,7 +116,7 @@ import java.util.Date
 
         M09AppCompt::class,
     ],
-    version = 10, // Bumped from 9 → 10: added cheked to M3CouleurProduitInfos
+    version = 11, // Bumped from 10 → 11: added moulahada and balance_est_bien_calcule to M14VentPeriode
     exportSchema = false
 )
 @TypeConverters(

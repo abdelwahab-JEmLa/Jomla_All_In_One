@@ -24,8 +24,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -96,6 +98,11 @@ fun View_M14VentPeriod(
         editingValue = currentValue.toString()
     }
 
+    fun startEditingText(fieldName: String, currentValue: String) {
+        editingField = fieldName
+        editingValue = currentValue
+    }
+
     // Function to save edited value
     // Function to save edited value
     fun saveEditedValue() {
@@ -131,6 +138,7 @@ fun View_M14VentPeriod(
                 relative_M14VentPeriode.copy(saved_confirmed_commant_va_arrive = newValue, save_balence_par_chiffre = newBal)
             }
             "saved_balance_par_chiffre" -> relative_M14VentPeriode.copy(save_balence_par_chiffre = newValue)
+            "moulahada" -> relative_M14VentPeriode.copy(moulahada = editingValue)
             else -> relative_M14VentPeriode
         }
         updatedPeriode.handel_Clavie_Donne()
@@ -309,8 +317,6 @@ fun View_M14VentPeriod(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-                //<--
-                //TODO(1):
             IconButton(
                 onClick = { showDeleteDialog = true }
             ) {
@@ -325,8 +331,51 @@ fun View_M14VentPeriod(
                 text = "${key}}",
                 fontSize = 20.sp,
                 style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(0.7f)
             )
+
+            // Balance est bien calculé toggle button / icon
+            IconButton(
+                onClick = {
+                    aCentralFacade.repositorysMainSetter.update_M14VentPeriode(
+                        relative_M14VentPeriode.copy(
+                            balance_est_bien_calcule = !relative_M14VentPeriode.balance_est_bien_calcule
+                        )
+                    )
+                }
+            ) {
+                Icon(
+                    imageVector = if (relative_M14VentPeriode.balance_est_bien_calcule) Icons.Default.CheckCircle else Icons.Default.Warning,
+                    contentDescription = "Balance calculée",
+                    tint = if (relative_M14VentPeriode.balance_est_bien_calcule) Color(0xFF2E7D32) else Color.Gray
+                )
+            }
+
+            // Moulahada display / inline OutlinedTextField edit
+            if (editingField == "moulahada") {
+                OutlinedTextField(
+                    value = editingValue,
+                    onValueChange = { editingValue = it },
+                    label = { Text("Moulahada") },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Text,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { saveEditedValue() }),
+                    modifier = Modifier
+                        .weight(1.5f)
+                        .focusRequester(focusRequester)
+                )
+            } else {
+                Text(
+                    text = if (relative_M14VentPeriode.moulahada.isBlank()) "📝 Note..." else "📝 ${relative_M14VentPeriode.moulahada}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (relative_M14VentPeriode.moulahada.isBlank()) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .weight(1.5f)
+                        .clickable { startEditingText("moulahada", relative_M14VentPeriode.moulahada) }
+                )
+            }
 
             TextButton(
                 onClick = {
@@ -417,7 +466,7 @@ fun View_M14VentPeriod(
                                 color = MaterialTheme.colorScheme.outline,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clickable { startEditing(savedKey, savedValue) }
+                                    .clickable { editingField = savedKey; editingValue = "" }
                             )
                         }
                     }
@@ -507,8 +556,17 @@ fun View_M14VentPeriod(
 
                 Divider(modifier = Modifier.padding(vertical = 4.dp))
 
-                // Balance finale = Actifs positifs - Crédit fournisseurs
-                val calculatedSavedBalance = totalActifsSaved - absSavedFournisseurs
+                // Calcul du delta de balance par rapport à la période précédente validée
+                val validPeriods = repositorysMainGetter.repo14VentPeriode.datasValue
+                    .filter { it.balance_est_bien_calcule }
+                    .sortedBy { it.creationTimestamp }
+                val currentIdx = validPeriods.indexOfFirst { it.keyID == relative_M14VentPeriode.keyID }
+                val previousPeriod = if (currentIdx > 0) validPeriods[currentIdx - 1] else null
+                val previousBalance = previousPeriod?.save_balence_par_chiffre
+                // Delta based on manually saved balance (save_balence_par_chiffre), not recalculated
+                val storedBalance = relative_M14VentPeriode.save_balence_par_chiffre
+                val deltaBalance = if (previousBalance != null) storedBalance - previousBalance else null
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -518,32 +576,37 @@ fun View_M14VentPeriod(
                         text = "⚖ Balance (Actifs - Fourn):",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1.6f)
+                        modifier = Modifier.weight(1.4f)
                     )
                     Text(
                         text = "%.0f".format(dynamicBalance),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
                         color = if (dynamicBalance >= 0) Color(0xFF388E3C) else Color(0xFFD32F2F),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(0.8f)
                     )
                     if (editingField == "saved_balance_par_chiffre") {
                         OutlinedTextField(
                             value = editingValue,
                             onValueChange = { editingValue = it },
-                            label = { Text("%.0f".format(calculatedSavedBalance)) },
+                            label = { Text("%.0f".format(storedBalance)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = { saveEditedValue() }),
-                            modifier = Modifier.weight(1f).focusRequester(focusRequester)
+                            modifier = Modifier.weight(1.2f).focusRequester(focusRequester)
                         )
                     } else {
+                        val deltaText = if (deltaBalance != null) {
+                            val sign = if (deltaBalance >= 0) "+%.0f ↗".format(deltaBalance) else "%.0f ↘".format(deltaBalance)
+                            " ($sign)"
+                        } else ""
                         Text(
-                            text = "💾 %.0f".format(calculatedSavedBalance),
+                            text = "💾 %.0f$deltaText".format(storedBalance),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold,
-                            color = if (calculatedSavedBalance >= 0) Color(0xFF388E3C) else Color(0xFFD32F2F),
-                            modifier = Modifier.weight(1f).clickable {
-                                startEditing("saved_balance_par_chiffre", calculatedSavedBalance)
+                            color = if (storedBalance >= 0) Color(0xFF388E3C) else Color(0xFFD32F2F),
+                            modifier = Modifier.weight(1.2f).clickable {
+                                editingField = "saved_balance_par_chiffre"
+                                editingValue = ""
                             }
                         )
                     }
@@ -579,9 +642,17 @@ fun View_M14VentPeriod(
             relative_Period = relative_M14VentPeriode
         )
 
+        val cal = java.util.Calendar.getInstance().apply { timeInMillis = relative_M14VentPeriode.creationTimestamp }
+        val daysArab = arrayOf("الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت")
+        val monthsArab = arrayOf("جانفي", "فيفري", "مارس", "أفريل", "ماي", "جوان", "جويلية", "أوت", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")
+        val dayName = daysArab[cal.get(java.util.Calendar.DAY_OF_WEEK) - 1]
+        val dayOfMonth = cal.get(java.util.Calendar.DAY_OF_MONTH)
+        val monthName = monthsArab[cal.get(java.util.Calendar.MONTH)]
+        val arabicDate = "$dayName $dayOfMonth $monthName"
+
         Text(
-            text = "Date:$heurDebutInString",
-            fontSize = 18.sp,
+            text = "Date: $heurDebutInString  |  $arabicDate",
+            fontSize = 16.sp,
             style = MaterialTheme.typography.bodyMedium
         )
 

@@ -14,7 +14,8 @@ data class M14VentPeriode(
     var dernierTimeTampsSynchronisationAvecFireBase: Long = System.currentTimeMillis(),
 
     val abdelmounen_Doit_Etre_Ici: Boolean = false,
-
+    var moulahada: String = "",
+    val balance_est_bien_calcule: Boolean = false,
 
     //---------------------------------Forging Keys.Parent VentPeriod----------------------------------------------------------------------------------------------------------------------------------
     var parent_M9AppCompt_KeyID: String = "",
