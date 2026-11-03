@@ -49,6 +49,15 @@
 - **Déploiement Post-Build** : Si un build ou un déploiement a besoin d'être poussé manuellement après coup sur le téléphone, ne relancez pas la compilation. Utilisez la commande ADB push appropriée (avec ou sans ZIP selon la demande) sur le dossier d'export existant.
 - **Vérification ADB non-bloquante** : Comme pour l'application Tahfid, la vérification de la connexion du téléphone via ADB doit se faire au moment du déploiement (étape 4). Si le téléphone n'est pas détecté, l'assistant doit demander à l'utilisateur s'il est branché. En cas d'absence, le script doit proposer de conserver uniquement l'export local sur le bureau (sans bloquer ni annuler la compilation).
 - **Exécution par Script dédié (`scratch/`)** : Pour les builds multi-cibles séquentiels (ex: `b+1`, `b_c`), privilégiez l'exécution via un script Python ou PowerShell dédié dans `scratch/` qui enchaîne les configurations de paramètres, l'appel Gradle `-PappSuffix`, la copie des APKs et garantit dans un bloc `finally` la restauration systématique de `M00CentralParametresOfAllApps.kt`.
+- **Invalidation de Cache & Validation DEX lors des Builds Multi-Cibles** :
+  - Ne jamais utiliser le drapeau `--build-cache` lors des builds séquentiels avec permutation des paramètres dans `M00CentralParametresOfAllApps.kt` (ex: `b+1`, `b_c`). Le compilateur incrémental Kotlin réutilise sinon le cache DEX de la variante précédente, produisant des APKs identiques.
+  - Avant de lancer le build de chaque variante, supprimer les classes intermédiaires `app/build/tmp/kotlin-classes/debug/EntreApps/Shared/Models/M00CentralParametresOfAllApps*.class` et le répertoire de cache dex `app/build/intermediates/dex/debug/`.
+  - Effectuer une mise à jour de l'horodatage (`os.utime`) + attente 1 seconde sur `M00CentralParametresOfAllApps.kt` après écriture pour que le daemon Gradle détecte formellement la modification.
+  - **Validation binaire obligatoire** : Avant toute copie ou déploiement ADB, vérifier par inspection des fichiers `classes*.dex` de l'APK généré (via Python `zipfile`) que :
+    - **PresenterScreen** : `classes9.dex` contient `-OTmoNn0cljrRuhVR2sp` (Telephone_de_presentation) ET `JomLaElectroLivreurGrossist_PresenterScreen`.
+    - **VendeurHost** : `classes9.dex` contient `-OV9dYujH9cA3yEx8AY2` (AbdelwahabTravailleChezGros_KeyId) ET `JomLaElectroLivreurGrossist_VendeurHost`.
+    - **AllInOne** : `classes9.dex` ou `classes10.dex` contient `-OV9dYujH9cA3yEx8AY2` ET `AllInOne`.
+  - Si la vérification échoue, arrêter immédiatement le build et signaler l'anomalie sans copier l'APK.
 
 
 ## Color Media Presentations & GIF Conversion
