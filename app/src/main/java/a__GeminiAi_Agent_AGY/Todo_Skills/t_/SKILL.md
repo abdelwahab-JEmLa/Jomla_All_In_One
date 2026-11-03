@@ -9,6 +9,8 @@ This skill instructs the assistant on how to automatically search for, identify,
 
 Additionally, this skill supports the **`t_models`** sub-trigger, which automatically adds `appDatabase.kt` and the `Models` package to the active restricted context before proceeding with the standard steps.
 
+If **`t_a_`** (or tagged pattern format **`t_<tag>_`**, ex: `t_a_`, `t_b_`, `t_c_`, `t_ TODO <a>`) is triggered, the assistant will specifically filter, isolate, and fix **ONLY** the targeted TODO tagged with that identifier (e.g. `//<-- \n //TODO(a): ...` or `//TODO(a): ...`) along with all its associated relative/chained TODOs (e.g. `//TODO(2.C Relative Au Todo(a): ...`), strictly ignoring and leaving untouched any other TODOs in the codebase.
+
 If **`t_ai`** (or **`t_agy`**) is triggered, the assistant will specifically search for, identify, and fix TODOs located inside the reference directory **`r_aa__GeminiAi_Agent_AGY`** (`app/src/main/java/a__GeminiAi_Agent_AGY`).
 
 If **`t_usage`** is triggered, the assistant will also compute and display the percentage and amount of model tokens consumed so far, and what remains in the current session (out of the calibrated 200,000 token limit) at the end of the execution report.
@@ -21,6 +23,8 @@ If **`>clientApp`** or **`>ca`** is triggered, the assistant will automatically 
 
 ## Trigger Phrases
 - "t_"
+- "t_a_"
+- "t_<tag>_" (ex: "t_b_", "t_c_", "t_ TODO <tag>")
 - "t_ai"
 - "t_agy"
 - "t_models"
@@ -34,6 +38,27 @@ If **`>clientApp`** or **`>ca`** is triggered, the assistant will automatically 
 ---
 
 ## Steps to Execute
+
+### When "t_a_" (ou format tagué "t_<tag>_" / "t_ TODO <tag>") is triggered:
+
+#### 1. Targeted Scan for the Specific Tag
+Extract the targeted identifier `<tag>` (e.g., `a` from `t_a_` or `t_ TODO a`).
+Scan exclusively for:
+1. The main tagged TODO: `//\s*TODO\s*\(\s*<tag>\s*\)` (which is typically marked with `//<--` as in `//<-- \n //TODO(a): ...`).
+2. Its associated relative/chained TODOs: `Relative\s+Au\s+Todo\s*\(\s*<tag>\s*\)` (e.g., `//TODO(2.C Relative Au Todo(a): ...`).
+
+```powershell
+Get-ChildItem -Recurse -Include "*.kt","*.java","*.xml","*.md" "<project_root>\app\src\main" `
+  | Select-String -Pattern "//\s*TODO\s*\(\s*<tag>\s*\)|Relative\s+Au\s+Todo\s*\(\s*<tag>\s*\)" `
+  | Where-Object { $_.Line -notmatch "//TODO\(1 De branche A regle apre\):" } `
+  | Select-Object Filename, LineNumber, Line | Format-Table -AutoSize -Wrap
+```
+*(Exemple concret pour `t_a_` : pattern `//\s*TODO\s*\(\s*a\s*\)|Relative\s+Au\s+Todo\s*\(\s*a\s*\)`)*
+
+#### 2. Strict Isolation & Targeted Fix
+- **STRICT RESTRICTION**: Resolve and remove **ONLY** the specified tagged TODO (`TODO(<tag>)` and its `//<--` marker) and its chained relatives (`TODO(... Relative Au Todo(<tag>)...)`).
+- **DO NOT TOUCH** any other TODO comments in the project (such as `TODO(1)`, `TODO(2)`, etc.). They must remain completely untouched.
+- Proceed to implement the required changes for this chain, clean up the markers and comments of this chain only, and display the final report.
 
 ### When "t_models" is triggered:
 
@@ -209,6 +234,7 @@ Cela fournit 3 lignes avant + 12 lignes après chaque appel — suffisant pour v
 **CRITICAL RULE**: Before explaining the details of the code changes, the assistant MUST present a beginner-friendly summary of the problem, the list of concerned files to change, and a brief explanation of what changes will be made. **CRITICAL EXECUTION MANDATE**: The assistant MUST invoke `replace_file_content` (or other write tools) to apply the code modifications and delete the TODO comments in the VERY SAME turn. NEVER end the turn after outputting the summary without calling the file editing tools.
 
 ### 2. Implement the fixes in Code / Delegate to Skills
+- **Tag-Targeted Isolation (`t_a_`, `t_<tag>_`)**: When executed with a tag (such as `t_a_` or `t_b_`), apply fixes and clean up markers **only** for the tagged `//TODO(<tag>)` (and any associated `//<--`) and its chained relatives (`//TODO(... Relative Au Todo(<tag>): ...)`). Leave all other TODOs intact.
 - **`v_u` Priority Override Check**: Immediately after scanning TODOs (and regardless of whether the TODO is relative, deferred, or standard), check if ANY scanned `TODO` line contains `v_u` or `v_u_`.
   - If a `TODO` containing `v_u` or `v_u_` is detected anywhere in the results, **stop fixing/resolving TODOs immediately** and redirect execution to launch the **`v_u`** skill instead. Do NOT resolve or delete any TODOs in this run.
 - **Skill Dispatcher Check**: For each found `TODO` comment, check if it contains a trigger for another custom skill:

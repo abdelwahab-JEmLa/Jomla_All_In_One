@@ -88,7 +88,7 @@ Les compétences spécialisées sont organisées par sous-dossiers thématiques 
 
 | Skill | Triggers | Description courte |
 |:---|:---|:---|
-| [build_apk_au_playe_store_phone](file:///C:/Users/Abou%20Mohamed/.gemini/antigravity-cli/skills/Puch_Skills/build_apk_au_playe_store_phone) | `bt_`, `b_v+1`, `build_tahfid`, `build_PS` | Compile et déploie l'APK Tahfid sur le téléphone |
+| [build_apk_au_playe_store_phone](file:///C:/Users/Abou%20Mohamed/.gemini/antigravity-cli/skills/Puch_Skills/build_apk_au_playe_store_phone) | `b+1`, `b_+1`, `b_v+1`, `b_0`, `bt_`, `build_tahfid`, `build_PS` | Compile l'APK unique Tahfid sans zip et le déploie sur le téléphone |
 | [build_client](file:///C:/Users/Abou%20Mohamed/.gemini/antigravity-cli/skills/Puch_Skills/build_client) | `b_c`, `b+1`, `b_c_all`, `build_client` | Compile l'app client JetPack et incrémente la version |
 | [smart_build_router](file:///C:/Users/Abou%20Mohamed/.gemini/antigravity-cli/skills/Puch_Skills/smart_build_router) | `b+1`, `b_+1`, `b+1+z`, `b_v+1+z` | Router de build : redirige vers Tahfid ou Client selon le workspace |
 | [p_v](file:///C:/Users/Abou%20Mohamed/.gemini/antigravity-cli/skills/Puch_Skills/p_v) | `p_v` | Commit avec la version comme message + tag `par_version_instaled` + push |
