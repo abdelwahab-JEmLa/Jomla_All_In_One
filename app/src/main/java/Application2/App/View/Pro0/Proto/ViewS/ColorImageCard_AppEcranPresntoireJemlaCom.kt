@@ -4,6 +4,8 @@ import Application2.App.Fragment.ViewModel.ViewModel_MainFragment
 import Application2.App.View.Pro0.Proto.Components.ProduitExpandState
 import Application2.App.View.Pro0.Proto.ViewS.Views.Image_Displaye_app2
 import EntreApps.Shared.Models.Relative_Produits.Models.M3CouleurProduitInfos
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -73,6 +75,7 @@ fun getPrixDrawables(price: Int): List<Int> {
     return result
 }
 
+@RequiresApi(Build.VERSION_CODES.Q)
 @Composable
 fun ColorImageCard_AppEcranPresntoireJemlaCom(
     relative_M3CouleurProduitInfos: M3CouleurProduitInfos,

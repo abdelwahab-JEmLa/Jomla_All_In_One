@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -168,14 +169,35 @@ fun Image_Displaye_app2(
 
     val imageFile = remember(
         relative_M3CouleurProduitInfos.nomImageFichieSansEtansion,
-        relative_M3CouleurProduitInfos.extensionDisponible
+        relative_M3CouleurProduitInfos.extensionDisponible,
+        relative_M3CouleurProduitInfos.parentBProduitOldID,
+        relative_M3CouleurProduitInfos.indexCouleurDansAncienProto,
     ) {
-        if (relative_M3CouleurProduitInfos.nomImageFichieSansEtansion != "Non Dispo")
-            File(
-                "/storage/emulated/0/Abdelwahab_jeMla.com/IMGs/BaseDonne",
+        val baseDir = "/storage/emulated/0/Abdelwahab_jeMla.com/IMGs/BaseDonne"
+
+        val fileByNom = if (relative_M3CouleurProduitInfos.nomImageFichieSansEtansion != "Non Dispo") {
+            val direct = File(
+                baseDir,
                 "${relative_M3CouleurProduitInfos.nomImageFichieSansEtansion}.${relative_M3CouleurProduitInfos.extensionDisponible}"
             )
-        else null
+            if (direct.exists()) direct else {
+                listOf("jpg", "png", "webp", "jpeg").map { ext ->
+                    File(baseDir, "${relative_M3CouleurProduitInfos.nomImageFichieSansEtansion}.$ext")
+                }.firstOrNull { it.exists() }
+            }
+        } else null
+
+        fileByNom ?: run {
+            val oldId    = relative_M3CouleurProduitInfos.parentBProduitOldID
+            val colorIdx = relative_M3CouleurProduitInfos.indexCouleurDansAncienProto
+            if (oldId > 0) {
+                listOf("jpg", "png", "webp", "jpeg").map { ext ->
+                    File(baseDir, "${oldId}_${colorIdx}.$ext")
+                }.firstOrNull { it.exists() }
+            } else {
+                null
+            }
+        }
     }
 
     if (imageFile != null && imageFile.exists()) {
@@ -269,7 +291,22 @@ fun Image_Displaye_app2(
             ) { it.applyOptimizedImageOptions(relative_M3CouleurProduitInfos, qualite) }
         }
     } else {
-        Box(modifier = modifier.fillMaxSize())
+        Box(
+            modifier = modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = relative_M3CouleurProduitInfos.nomCouleurStrSiSonImageDispo.ifBlank {
+                    "Image\nNon Dispo"
+                },
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2
+            )
+        }
     }
 }
 

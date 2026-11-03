@@ -156,15 +156,23 @@ fun Image_Displaye(
     ) {
         val baseDir = "/storage/emulated/0/Abdelwahab_jeMla.com/IMGs/BaseDonne"
 
-        if (relative_M3CouleurProduitInfos.nomImageFichieSansEtansion != "Non Dispo") {
-            val fileName =
+        val fileByNom = if (relative_M3CouleurProduitInfos.nomImageFichieSansEtansion != "Non Dispo") {
+            val direct = File(
+                baseDir,
                 "${relative_M3CouleurProduitInfos.nomImageFichieSansEtansion}.${relative_M3CouleurProduitInfos.extensionDisponible}"
-            File(baseDir, fileName)
-        } else {
+            )
+            if (direct.exists()) direct else {
+                listOf("jpg", "png", "webp", "jpeg").map { ext ->
+                    File(baseDir, "${relative_M3CouleurProduitInfos.nomImageFichieSansEtansion}.$ext")
+                }.firstOrNull { it.exists() }
+            }
+        } else null
+
+        fileByNom ?: run {
             val oldId    = relative_M3CouleurProduitInfos.parentBProduitOldID
             val colorIdx = relative_M3CouleurProduitInfos.indexCouleurDansAncienProto
             if (oldId > 0) {
-                listOf("jpg", "png", "webp").map { ext ->
+                listOf("jpg", "png", "webp", "jpeg").map { ext ->
                     File(baseDir, "${oldId}_${colorIdx}.$ext")
                 }.firstOrNull { it.exists() }
             } else {

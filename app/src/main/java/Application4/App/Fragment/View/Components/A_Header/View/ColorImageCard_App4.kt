@@ -111,7 +111,10 @@ fun ColorImageCard_App4(
                                     contentDescription = null,
                                     modifier = Modifier
                                         .size(36.dp)
-                                        .offset(x = (index * 14 - shiftLeft).dp, y = (index * 14).dp)
+                                        .offset(
+                                            x = (index * 14 - shiftLeft).dp,
+                                            y = (index * 14).dp
+                                        )
                                 )
                             }
                         }
