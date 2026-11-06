@@ -44,7 +44,8 @@ class Repo11AchatOperation(
         m14VentPeriod: M14VentPeriode?,
         filtered_ListM10Vent_BY_Curr_M14VentPeriod: List<M10OperationVentCouleur>,
         produits: List<M01Produit>,
-        bonVents: List<M8BonVent> = emptyList()
+        bonVents: List<M8BonVent> = emptyList(),
+        for_wholesaler: Boolean = false
     ): List<M11AchatOperation> {
         val allCandidateVents = if (m14VentPeriod != null && m14VentPeriod.keyID.isNotBlank() && m14VentPeriod.keyID != "null") {
             val periodKey = m14VentPeriod.keyID
@@ -59,7 +60,12 @@ class Repo11AchatOperation(
 
         val filteredVents = allCandidateVents.filter { vent ->
             val parentBonVent = bonVents.find { it.keyID == vent.parent_M8BonVent_KeyId }
-            parentBonVent?.its_working_for_wholesaler != true && !vent.premier_Check_Donne
+            val matchWholesaler = if (for_wholesaler) {
+                parentBonVent?.its_working_for_wholesaler == true
+            } else {
+                parentBonVent?.its_working_for_wholesaler != true
+            }
+            matchWholesaler && !vent.premier_Check_Donne
         }
 
         return filteredVents

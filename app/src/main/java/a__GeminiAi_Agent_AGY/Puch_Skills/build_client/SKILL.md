@@ -1,4 +1,4 @@
-﻿---
+---
 name: build_client
 description: Compilation Gradle et deploiement automatique des versions ClientJetPack (PresenterScreen, VendeurHost, AllInOne) vers le Bureau et le telephone via ADB.
 triggers:
@@ -86,16 +86,70 @@ Lisez les lignes 40 à 75 de [M00CentralParametresOfAllApps.kt](file:///D:/Andro
   - `au_Lence_Set_Compt_Ac_KeyId` = `Compts.Telephone_de_presentation.keyId`
   - `its_AppType` sera évalué à `AppType.JomLaElectroLivreurGrossist_PresenterScreen`.
 
-#### C. Lancer la compilation
-Exécutez le script Gradle en injectant le paramètre `"-PappSuffix"` correspondant :
+#### C. Purge du cache intermédiaire (OBLIGATOIRE avant chaque variante dans les builds multi-cibles)
+
+> [!WARNING] **Ne jamais utiliser `--build-cache` lors des builds séquentiels multi-cibles**
+> Le compilateur incrémental Kotlin réutilise le cache DEX de la variante précédente si l'ABI de la `data class` n'a pas changé, produisant des APKs identiques entre variantes.
+
+Avant d'appeler Gradle pour chaque cible dans un build séquentiel, supprimer les caches intermédiaires :
+```python
+import os, shutil, time
+
+# Supprimer les .class compilés de M00CentralParametresOfAllApps
+kotlin_classes_dir = r"app\build\tmp\kotlin-classes\debug\EntreApps\Shared\Models"
+if os.path.exists(kotlin_classes_dir):
+    for f in os.listdir(kotlin_classes_dir):
+        if f.startswith("M00CentralParametresOfAllApps"):
+            os.remove(os.path.join(kotlin_classes_dir, f))
+
+# Supprimer le cache dex incrémental
+dex_cache = r"app\build\intermediates\dex\debug"
+if os.path.exists(dex_cache):
+    shutil.rmtree(dex_cache, ignore_errors=True)
+
+# Forcer la détection de changement par le daemon Gradle
+os.utime(PARAMS_FILE, None)
+time.sleep(1.0)
+```
+
+#### D. Lancer la compilation
+Exécutez le script Gradle **sans `--build-cache`** lors des builds séquentiels multi-cibles :
 ```powershell
-.\gradlew.bat assembleDebug "-PappSuffix=<SUFFIXE>" --offline --parallel --build-cache --configuration-cache
+.\gradlew.bat assembleDebug "-PappSuffix=<SUFFIXE>" --offline --parallel
 ```
 
 > [!TIP] **Exécution par Script dédié (`scratch/`)**
-> Pour les builds multi-cibles séquentiels (ex: `b+1`, `b_c`), privilégiez l'exécution via un script Python ou PowerShell dédié dans `scratch/` (ex: `scratch/build_all.py`) qui enchaîne automatiquement la mise à jour des paramètres, l'appel Gradle `-PappSuffix`, la copie des APKs vers les dossiers du Bureau (`Playe_Store/<VERSION>/0./` et `Playe_Store/9_Client_App_Last/`) et garantit dans un bloc `finally` la restauration systématique de `M00CentralParametresOfAllApps.kt`. Cela élimine également les erreurs d'échappement de guillemets dans les commandes PowerShell chaînées.
+> Pour les builds multi-cibles séquentiels (ex: `b+1`, `b_c`), privilégiez l'exécution via un script Python dédié dans `scratch/` (ex: `scratch/build_all.py`) qui enchaîne automatiquement la purge du cache, la mise à jour des paramètres, l'appel Gradle `-PappSuffix`, la validation binaire et la copie des APKs, et garantit dans un bloc `finally` la restauration systématique de `M00CentralParametresOfAllApps.kt`.
 
-#### D. Exporter l'APK (Dossier Versionné & `9_Client_App_Last`)
+#### E. Validation Binaire Post-Build (Smoke Test DEX — OBLIGATOIRE)
+Avant tout export ou déploiement ADB, vérifier par inspection des fichiers `classes*.dex` de l'APK généré que les constantes compilées correspondent à la variante attendue :
+
+```python
+def verify_apk(apk_path, expected_compt, expected_type):
+    import zipfile
+    verified = False
+    with zipfile.ZipFile(apk_path, "r") as z:
+        for name in z.namelist():
+            if name.startswith("classes") and name.endswith(".dex"):
+                data = z.read(name)
+                if b"LEntreApps/Shared/Models/M00CentralParametresOfAllApps;" in data:
+                    if expected_compt.encode() in data and expected_type.encode() in data:
+                        verified = True
+                        break
+    if not verified:
+        raise RuntimeError(f"Bytecode verification FAILED for {apk_path}! Expected compt={expected_compt}, type={expected_type}")
+```
+
+Mappings de vérification par variante :
+| Variante | `expected_compt` | `expected_type` |
+|:---|:---|:---|
+| PresenterScreen | `-OTmoNn0cljrRuhVR2sp` | `JomLaElectroLivreurGrossist_PresenterScreen` |
+| VendeurHost | `-OV9dYujH9cA3yEx8AY2` | `JomLaElectroLivreurGrossist_VendeurHost` |
+| AllInOne | `-OV9dYujH9cA3yEx8AY2` | `AllInOne` |
+
+Si la vérification échoue, lever une exception sans copier ni déployer l'APK.
+
+#### F. Exporter l'APK (Dossier Versionné & `9_Client_App_Last`)
 1. **Dossier Versionné** :
    - Créez le dossier d'export sur le Bureau : `C:\Users\Abou Mohamed\Desktop\Playe_Store\<VERSION>\0.\<DOSSIER_APP>` (où `<DOSSIER_APP>` est `a_AllInOne`, `b_JomLaElectroLivreurGrossist_VendeurHost`, ou `c_JomLaElectroLivreurGrossist_PresenterScreen`).
    - Copiez-y l'APK généré `app-debug.apk` en le renommant sous le nom propre de son application (ex : `a_AllInOne.apk`, `b_JomLaElectroLivreurGrossist_VendeurHost.apk`, `c_JomLaElectroLivreurGrossist_PresenterScreen.apk`).
@@ -114,7 +168,7 @@ Exécutez le script Gradle en injectant le paramètre `"-PappSuffix"` correspond
 Si le déclencheur implique un déploiement (`b+1`, `b+1+z`, `b_c+z`, `b_cv`) :
 
 #### A. Vérification de la connexion du téléphone (après copie sur le Bureau)
-- Exécutez `adb devices`.
+- Exécutez `$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe devices`.
 - Si aucun appareil connecté n'est listé en ligne (status `device`) :
   - Utilisez l'outil `ask_question` pour demander à l'utilisateur : *« Est-ce que tu as connecté le téléphone ? »*
   - Options :

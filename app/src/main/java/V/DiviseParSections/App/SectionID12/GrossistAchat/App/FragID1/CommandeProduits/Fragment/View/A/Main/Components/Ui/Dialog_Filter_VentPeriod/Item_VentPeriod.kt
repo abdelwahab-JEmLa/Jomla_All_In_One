@@ -238,7 +238,10 @@ fun Item_VentPeriod(
     if (showOnCommandBonsDialog) {
         val onCommandBons = remember {
             viewModel.aCentralFacade.repositorysMainGetter.repo8BonVent.datasValue
-                .filter { it.etateActuellementEst == M8BonVent.EtateActuellementEst.ON_MODE_COMMEND_ACTUELLEMENT }
+                .filter {
+                    it.etateActuellementEst == M8BonVent.EtateActuellementEst.ON_MODE_COMMEND_ACTUELLEMENT &&
+                    it.its_working_for_wholesaler
+                }
                 .sortedByDescending { it.creationTimestamps }
         }
         var searchClientText by remember { mutableStateOf("") }
@@ -356,7 +359,8 @@ fun Item_VentPeriod(
                                 relative_Period,
                                 bonVents,
                                 produits = viewModel.aCentralFacade.repositorysMainGetter.repo1ProduitInfos.datasValue,
-                                bonVents = selectedBons.toList()
+                                bonVents = selectedBons.toList(),
+                                for_wholesaler = true
                             )
 
                         generatedAchats.forEach {
