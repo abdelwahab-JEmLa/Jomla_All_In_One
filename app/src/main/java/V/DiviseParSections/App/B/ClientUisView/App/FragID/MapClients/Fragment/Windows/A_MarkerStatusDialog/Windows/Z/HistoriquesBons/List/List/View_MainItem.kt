@@ -1,13 +1,13 @@
 package V.DiviseParSections.App.B.ClientUisView.App.FragID.MapClients.Fragment.Windows.A_MarkerStatusDialog.Windows.Z.HistoriquesBons.List.List
 
 import Application4.App.Main.A.Navigation.Component.FragmentNavigationHandler_NewProto
-import Application4.App.Main.A.Navigation.Component.Screen_NewProtoPattern
 import EntreApps.Shared.Models.M00CentralParametresOfAllApps
 import EntreApps.Shared.Models.Relative_Vents.Models.M10OperationVentCouleur
 import EntreApps.Shared.Models.Relative_Vents.Models.M13TarificationInfos
 import EntreApps.Shared.Models.Relative_Vents.Models.M14VentPeriode
 import EntreApps.Shared.Models.Relative_Vents.Models.M8BonVent
 import EntreApps.Shared.Models.Relative_Vents.Models.M8BonVent.Companion.sum_totale_et_benifice
+import V.DiviseParSections.App.B.ClientUisView.App.FragID.MapClients.Fragment.Views.navigation_smart_by_type
 import V.DiviseParSections.App.B.ClientUisView.App.FragID.MapClients.Fragment.Windows.A_MarkerStatusDialog.Windows.Bottons.View.ButtonAutreEtates
 import V.DiviseParSections.App.B.ClientUisView.App.FragID.MapClients.Fragment.Windows.A_MarkerStatusDialog.Windows.Z.HistoriquesBons.List.List.Dialogs.AddToStockDialog
 import V.DiviseParSections.App.B.ClientUisView.App.FragID.MapClients.Fragment.Windows.A_MarkerStatusDialog.Windows.Z.HistoriquesBons.List.List.Dialogs.ChangeDispoDialog
@@ -401,6 +401,14 @@ fun View_MainItem(
                         }
                     }
                     item {
+                        Card {
+                            Text(
+                                text = relative_M8BonVent.parent_M14VentPeriod_KeyId,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                    item {
                         Button_StockOptions_SubtractFromDepot(
                             onDismiss = { },
                             repositorysMainGetter = repositorysMainGetter,
@@ -688,8 +696,9 @@ fun View_MainItem(
                                         relative_M8BonVent
                                     )
 
-                                fragmentNavigationHandler_NewProto.navigateTo(
-                                    Screen_NewProtoPattern.Compact_Presentoire_App_Produits_FragID4
+                                navigation_smart_by_type(
+                                    fragmentNavigationHandler = fragmentNavigationHandler,
+                                    fragmentNavigationHandler_NewProto = fragmentNavigationHandler_NewProto,
                                 )
                             }
                         ) {

@@ -1,11 +1,13 @@
 package V.DiviseParSections.App.SectionID10.PresenterElectroBoutiqueAbdelwahab.App.FragID2.FastSeach.Fragment.View.Z.View.W.Components.V1ProductHeader_T1.View
 
-import V.DiviseParSections.App.B.ClientUisView.App.FragID2.PanierFinaleDAchat.Fragment.B.View.DetailBonVent.View.Options.petitePaddine
-import V.DiviseParSections.App.SectionID10.PresenterElectroBoutiqueAbdelwahab.App.FragID2.FastSeach.Fragment.View.A.ViewModel.ViewModelsProduit_T1
+import Application4.App.Main.A.Navigation.Component.FragmentNavigationHandler_NewProto
 import EntreApps.Shared.Models.Home.ActiveCentralValues
-import V.DiviseParSections.App.Shared.Repository.A.Base.MainRepositoys.Base.Get.Download.RepositorysMainGetter.Companion.ifFalse
 import EntreApps.Shared.Models.Relative_Produits.Models.M01Produit
 import EntreApps.Shared.Models.Relative_Vents.Models.M10OperationVentCouleur
+import V.DiviseParSections.App.B.ClientUisView.App.FragID.MapClients.Fragment.Views.focus_ActiveBon_And_Navigate
+import V.DiviseParSections.App.B.ClientUisView.App.FragID2.PanierFinaleDAchat.Fragment.B.View.DetailBonVent.View.Options.petitePaddine
+import V.DiviseParSections.App.SectionID10.PresenterElectroBoutiqueAbdelwahab.App.FragID2.FastSeach.Fragment.View.A.ViewModel.ViewModelsProduit_T1
+import V.DiviseParSections.App.Shared.Repository.A.Base.MainRepositoys.Base.Get.Download.RepositorysMainGetter.Companion.ifFalse
 import android.annotation.SuppressLint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -44,7 +46,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import org.koin.compose.getKoin
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -185,6 +189,11 @@ fun Dialog_VentOperations_ForProduct(
     onDismiss: () -> Unit
 ) {
     val repositorysMainGetter = viewModel.aCentralFacade.repositorysMainGetter
+    val context = LocalContext.current
+    val koin = getKoin()
+    val fragmentNavigationHandler_NewProto = remember(koin) {
+        runCatching { koin.getOrNull<FragmentNavigationHandler_NewProto>() }.getOrNull()
+    }
 
     // Sort vent operations by creation timestamp - most recent first
     val sortedVentOperations = remember(ventOperations) {
@@ -307,7 +316,7 @@ fun Dialog_VentOperations_ForProduct(
                 items(sortedVentOperations) { operation ->
                     val bonVent = bonVentsMap[operation.parent_M8BonVent_KeyId]
 
-                    Card(
+                    Card(               
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
                             containerColor = when (operation.etateDelivery) {
@@ -340,6 +349,31 @@ fun Dialog_VentOperations_ForProduct(
                                         text = "Bon: ${operation.parent_M8BonVent_KeyId.takeLast(4).uppercase()}",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = "parent Vent: ${operation.parent_M14VentPeriod_KeyId.takeLast(4).uppercase()}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+
+                                IconButton(
+                                    onClick = {
+                                        onDismiss()
+                                        focus_ActiveBon_And_Navigate(
+                                            context = context,
+                                            aCentralFacade = viewModel.aCentralFacade,
+                                            fragmentNavigationHandler = viewModel.aCentralFacade.modulesCentral.fragmentNavigationHandler,
+                                            fragmentNavigationHandler_NewProto = fragmentNavigationHandler_NewProto,
+                                            existingBon = bonVent,
+                                            ne_cree_pas_new_bon_et_affiche_toast_no_bon_pour_cette_period = true,
+                                        )
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.ShoppingCart,
+                                        contentDescription = "Ouvrir le bon",
+                                        tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
 

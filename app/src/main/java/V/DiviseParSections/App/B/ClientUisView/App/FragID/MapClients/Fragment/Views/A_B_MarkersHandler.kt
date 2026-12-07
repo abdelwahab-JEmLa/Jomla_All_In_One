@@ -1,10 +1,7 @@
 package V.DiviseParSections.App.B.ClientUisView.App.FragID.MapClients.Fragment.Views
 
 import Application4.App.Main.A.Navigation.Component.FragmentNavigationHandler_NewProto
-import Application4.App.Main.A.Navigation.Component.Screen_NewProtoPattern
-import EntreApps.Shared.Models.AppType
 import EntreApps.Shared.Models.Home.ActiveCentralValues
-import EntreApps.Shared.Models.M00CentralParametresOfAllApps
 import EntreApps.Shared.Models.Relative_Vents.Models.M10OperationVentCouleur
 import EntreApps.Shared.Models.Relative_Vents.Models.M13TarificationInfos
 import EntreApps.Shared.Models.Relative_Vents.Models.M2Client
@@ -297,41 +294,15 @@ fun performClickOnMarqueAction(
 
     when (currentMode) {
         ActiveCentralValues.Click_On_Marque.Affiche_OnCommand_VentPeriod_Transaction -> {
-            val bonToOpen = onCommandBon_ventPeriod ?: run {
-                val foundOrDefault = get_Found_Or_Default_M8BonVent(
-                    aCentralFacade = aCentralFacade,
-                    relative_M2Client = m2Client,
-                    etateActuellementEst = M8BonVent.EtateActuellementEst.ON_MODE_COMMEND_ACTUELLEMENT,
-                )
-                foundOrDefault?.let { f ->
-                    if (f.found != null) {
-                        aCentralFacade.repositorysMainSetter.update_M8BonVent(f.found)
-                    } else {
-                        aCentralFacade.repositorysMainSetter.addNew_M8BonVent(f.default_If_No_Found)
-                    }
-                    f.found ?: f.default_If_No_Found
-                }
-            }
-
-            if (bonToOpen != null) {
-                aCentralFacade.focusedActiveValuesFacade
-                    .focusedValuesSetter
-                    .setIN_M9CurrentApp_onVentM8BonVentKey(bonToOpen)
-
-                if (M00CentralParametresOfAllApps.get_Default().its_AppType != AppType.AllInOne) {
-                    fragmentNavigationHandler_NewProto.navigateTo(
-                        Screen_NewProtoPattern.Compact_Presentoire_App_Produits_FragID4
-                    )
-                } else {
-                    fragmentNavigationHandler.navigateToCartScreen()
-                }
-            } else {
-                Toast.makeText(
-                    context,
-                    "Aucune commande en cours",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
+            focus_ActiveBon_And_Navigate(
+                context = context,
+                aCentralFacade = aCentralFacade,
+                fragmentNavigationHandler = fragmentNavigationHandler,
+                fragmentNavigationHandler_NewProto = fragmentNavigationHandler_NewProto,
+                existingBon = onCommandBon_ventPeriod,
+                m2Client = m2Client,
+                ne_cree_pas_new_bon_et_affiche_toast_no_bon_pour_cette_period = true,
+            )
         }
         ActiveCentralValues.Click_On_Marque.Lence_New_Command -> {
             val foundOrDefault = get_Found_Or_Default_M8BonVent(
@@ -350,13 +321,10 @@ fun performClickOnMarqueAction(
                     .focusedValuesSetter
                     .setIN_M9CurrentApp_onVentM8BonVentKey(bonToOpen)
 
-                if (M00CentralParametresOfAllApps.get_Default().its_AppType != AppType.AllInOne) {
-                    fragmentNavigationHandler_NewProto.navigateTo(
-                        Screen_NewProtoPattern.Compact_Presentoire_App_Produits_FragID4
-                    )
-                } else {
-                    fragmentNavigationHandler.navigateToCartScreen()
-                }
+                navigation_smart_by_type(
+                    fragmentNavigationHandler = fragmentNavigationHandler,
+                    fragmentNavigationHandler_NewProto = fragmentNavigationHandler_NewProto,
+                )
             } ?: Toast.makeText(context, "Impossible de créer la commande", Toast.LENGTH_SHORT).show()
         }
         ActiveCentralValues.Click_On_Marque.Standart -> {

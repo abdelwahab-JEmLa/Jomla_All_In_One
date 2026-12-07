@@ -62,8 +62,6 @@ data class M00CentralParametresOfAllApps(
         AppType.JomLaElectroLivreurGrossist_PresenterScreen
     } else {
         AppType.AllInOne
-        // AppType.AllInOne
-        // AppType.JomLaElectroLivreurGrossist_VendeurHost
     },
 
     //---------------------------------App Settings----------------------------------------------------------------------------------------------------------------------------------
